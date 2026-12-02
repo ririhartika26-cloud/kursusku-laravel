@@ -124,6 +124,20 @@ class CourseSearchFilterPaginationTest extends TestCase
         $openRes->assertStatus(200);
         $this->assertEquals(2, $openRes->viewData('courses')->total());
 
+        // Guest only sees open courses even when requesting closed/draft
+        $guestClosed = $this->get('/courses?status=closed');
+        $guestClosed->assertStatus(200);
+        $this->assertEquals(2, $guestClosed->viewData('courses')->total());
+
+        // Staff (Admin/Operator) can filter closed, draft, and all statuses
+        $operator = \App\Models\User::create([
+            'name' => 'Operator Test',
+            'email' => 'op-filter@kursusku.test',
+            'role' => 'operator',
+            'password' => \Illuminate\Support\Facades\Hash::make('Secret123!'),
+        ]);
+        $this->actingAs($operator);
+
         $closedRes = $this->get('/courses?status=closed');
         $closedRes->assertStatus(200);
         $this->assertEquals(1, $closedRes->viewData('courses')->total());

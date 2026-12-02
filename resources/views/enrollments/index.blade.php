@@ -6,7 +6,7 @@
 <div class="container py-5">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
         <div>
-            <h1 class="h3 fw-bold mb-1" style="color: var(--color-dark-chocolate);">Laporan Data Enrollment</h1>
+            <h1 class="h3 fw-bold mb-1" style="color: var(--color-dark-chocolate);">Data Enrollment Staff</h1>
             <p class="text-muted mb-0">Daftar relasi pendaftaran antara peserta dan program kursus yang aktif.</p>
         </div>
         <div class="d-flex gap-2">
@@ -19,17 +19,10 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
-            <strong>Sukses!</strong> {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
     <div class="card card-kursusku">
         <div class="card-header d-flex justify-content-between align-items-center">
             <span class="fw-semibold" style="color: var(--color-dark-chocolate);">Daftar Seluruh Pendaftaran</span>
-            <span class="badge bg-secondary">{{ $enrollments->count() }} Pendaftaran</span>
+            <span class="badge bg-secondary">{{ $enrollments->total() }} Pendaftaran</span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -43,17 +36,18 @@
                             <th>Biaya</th>
                             <th class="text-center">Status</th>
                             <th>Terdaftar Pada</th>
+                            <th class="text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse ($enrollments as $index => $enrollment)
+                        @forelse ($enrollments as $enrollment)
                             <tr>
-                                <td class="text-center fw-semibold text-muted">{{ $index + 1 }}</td>
+                                <td class="text-center fw-semibold text-muted">{{ $enrollments->firstItem() + $loop->index }}</td>
                                 <td>
                                     <div class="fw-semibold text-dark">{{ $enrollment->participant->name }}</div>
                                     <div class="small text-muted">{{ $enrollment->participant->email }}</div>
                                     @if ($enrollment->participant->phone)
-                                        <div class="small text-muted"><i class="bi bi-telephone"></i> {{ $enrollment->participant->phone }}</div>
+                                        <div class="small text-muted">{{ $enrollment->participant->phone }}</div>
                                     @endif
                                 </td>
                                 <td>
@@ -76,10 +70,13 @@
                                 <td class="small text-muted">
                                     {{ $enrollment->created_at ? $enrollment->created_at->format('d/m/Y H:i') : '-' }}
                                 </td>
+                                <td class="text-center">
+                                    <a href="{{ route('enrollments.show', $enrollment) }}" class="btn btn-sm btn-outline-kursusku py-1 px-2">Detail</a>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="text-center py-5">
+                                <td colspan="8" class="text-center py-5">
                                     <div class="text-muted mb-3">Belum ada data pendaftaran enrollment yang tersimpan.</div>
                                     <a href="{{ route('enrollments.create') }}" class="btn btn-sm btn-kursusku-primary">
                                         Tambah Enrollment Pertama
@@ -91,6 +88,16 @@
                 </table>
             </div>
         </div>
+        @if ($enrollments->hasPages())
+            <div class="card-footer bg-white border-top py-3 px-3 d-flex justify-content-between align-items-center">
+                <div class="small text-muted">
+                    Menampilkan {{ $enrollments->firstItem() }}–{{ $enrollments->lastItem() }} dari {{ $enrollments->total() }} enrollment
+                </div>
+                <div class="kursusku-pagination">
+                    {{ $enrollments->links() }}
+                </div>
+            </div>
+        @endif
     </div>
 </div>
 @endsection

@@ -212,7 +212,8 @@ class AuthAndProfileTest extends TestCase
 
         $this->get('/')->assertStatus(200);
         $this->get('/courses')->assertStatus(200)->assertSee('Kursus Publik');
-        $this->get('/enrollments')->assertStatus(200);
-        $this->get('/enrollments/create')->assertStatus(200);
+        $this->get('/pendaftaran')->assertStatus(200);
+        $this->get('/enrollments')->assertRedirect('/login');
+        $this->get('/enrollments/create')->assertRedirect('/login');
     }
 }

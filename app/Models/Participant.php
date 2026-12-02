@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Participant extends Model
 {
@@ -12,6 +13,7 @@ class Participant extends Model
         'name',
         'email',
         'phone',
+        'photo',
     ];
 
     public function enrollments(): HasMany
@@ -24,5 +26,14 @@ class Participant extends Model
         return $this->belongsToMany(Course::class, 'enrollments')
             ->withPivot('status')
             ->withTimestamps();
+    }
+
+    public function photoUrl(): ?string
+    {
+        if (! $this->photo) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->photo);
     }
 }

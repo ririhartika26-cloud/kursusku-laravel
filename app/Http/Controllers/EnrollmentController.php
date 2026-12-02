@@ -7,59 +7,92 @@ use App\Models\Enrollment;
 use App\Models\Participant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class EnrollmentController extends Controller
 {
-    /**
-     * Display a listing of the enrollments.
-     */
-    public function index(): View
+    public function index(Request $request): View
     {
+        abort_unless($request->user()?->isStaff(), 403);
+
         $enrollments = Enrollment::with(['participant', 'course'])
             ->latest()
-            ->get();
+            ->paginate(15)
+            ->withQueryString();
 
         return view('enrollments.index', compact('enrollments'));
     }
 
-    /**
-     * Show the form for creating a new enrollment.
-     */
-    public function create(): View
+    public function show(Request $request, Enrollment $enrollment): View
     {
+        abort_unless($request->user()?->isStaff(), 403);
+
+        $enrollment->load(['participant', 'course']);
+
+        return view('enrollments.show', compact('enrollment'));
+    }
+
+    public function create(Request $request): View
+    {
+        abort_unless($request->user()?->isStaff(), 403);
+
         $participants = Participant::orderBy('name')->get();
-        $courses = Course::where('status', 'open')->orderBy('name')->get();
+        $courses = Course::where('status', 'open')
+            ->withCount('enrollments')
+            ->orderBy('name')
+            ->get();
 
         return view('enrollments.create', compact('participants', 'courses'));
     }
 
-    /**
-     * Store a newly created enrollment in storage.
-     */
     public function store(Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->isStaff(), 403);
+
         $validated = $request->validate([
-            'participant_id' => ['required', 'exists:participants,id'],
-            'course_id' => [
-                'required',
-                'exists:courses,id',
-                Rule::unique('enrollments')->where(function ($query) use ($request) {
-                    return $query->where('participant_id', $request->participant_id);
-                }),
-            ],
+            'participant_id' => ['required', 'integer', 'exists:participants,id'],
+            'course_id' => ['required', 'integer', 'exists:courses,id'],
         ], [
             'participant_id.required' => 'Peserta wajib dipilih.',
             'participant_id.exists' => 'Peserta yang dipilih tidak valid.',
             'course_id.required' => 'Kursus wajib dipilih.',
             'course_id.exists' => 'Kursus yang dipilih tidak valid.',
-            'course_id.unique' => 'Participant ini sudah terdaftar pada course tersebut.',
         ]);
 
-        $validated['status'] = 'registered';
+        DB::transaction(function () use ($validated) {
+            $course = Course::whereKey($validated['course_id'])->lockForUpdate()->firstOrFail();
 
-        Enrollment::create($validated);
+            if ($course->status !== 'open') {
+                throw ValidationException::withMessages([
+                    'course_id' => 'Kursus yang dipilih sedang tidak dibuka untuk pendaftaran.',
+                ]);
+            }
+
+            $alreadyEnrolled = Enrollment::where('participant_id', $validated['participant_id'])
+                ->where('course_id', $course->id)
+                ->exists();
+
+            if ($alreadyEnrolled) {
+                throw ValidationException::withMessages([
+                    'course_id' => 'Participant ini sudah terdaftar pada course tersebut.',
+                ]);
+            }
+
+            $enrolledCount = Enrollment::where('course_id', $course->id)->count();
+            if ($enrolledCount >= (int) $course->quota) {
+                throw ValidationException::withMessages([
+                    'course_id' => 'Kuota kursus yang dipilih sudah penuh.',
+                ]);
+            }
+
+            Enrollment::create([
+                'participant_id' => $validated['participant_id'],
+                'course_id' => $course->id,
+                'status' => 'registered',
+            ]);
+        });
 
         return redirect()
             ->route('enrollments.index')

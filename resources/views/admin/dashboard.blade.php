@@ -12,7 +12,8 @@
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ route('courses.create') }}" class="btn btn-kursusku-primary">+ Tambah Kursus</a>
-            <a href="{{ route('admin.users.index') }}" class="btn btn-outline-kursusku">Kelola User</a>
+            <a href="{{ route('participants.index') }}" class="btn btn-outline-kursusku">Kelola Participant</a>
+            <a href="{{ route('admin.users.index') }}" class="btn btn-outline-kursusku">Kelola Akun</a>
             <a href="{{ route('profile.edit') }}" class="btn btn-outline-kursusku">Profil Admin</a>
         </div>
     </div>

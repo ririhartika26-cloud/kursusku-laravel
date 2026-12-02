@@ -19,13 +19,17 @@ class DashboardController extends Controller
             return $this->admin($request);
         }
 
+        if ($user->isOperator()) {
+            return $this->operator($request);
+        }
+
         $participant = Participant::where('email', $user->email)->first();
         $myEnrollments = $participant
             ? $participant->enrollments()->with('course')->latest()->get()
             : collect();
 
         $stats = [
-            'totalCourses' => Course::count(),
+            'totalCourses' => Course::where('status', 'open')->count(),
             'openCourses' => Course::where('status', 'open')->count(),
             'myEnrollmentsCount' => $myEnrollments->count(),
         ];
@@ -46,8 +50,36 @@ class DashboardController extends Controller
             'totalParticipants' => Participant::count(),
             'totalEnrollments' => Enrollment::count(),
             'totalUsers' => User::count(),
+            'staffUsers' => User::whereIn('role', ['admin', 'operator'])->count(),
         ];
 
-        return view('admin.dashboard', compact('user', 'stats'));
+        $recentEnrollments = Enrollment::with(['participant', 'course'])
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        return view('admin.dashboard', compact('user', 'stats', 'recentEnrollments'));
+    }
+
+    public function operator(Request $request): View
+    {
+        $user = $request->user();
+        abort_unless($user?->isOperator(), 403);
+
+        $stats = [
+            'totalCourses' => Course::count(),
+            'openCourses' => Course::where('status', 'open')->count(),
+            'closedCourses' => Course::where('status', 'closed')->count(),
+            'draftCourses' => Course::where('status', 'draft')->count(),
+            'totalParticipants' => Participant::count(),
+            'totalEnrollments' => Enrollment::count(),
+        ];
+
+        $recentEnrollments = Enrollment::with(['participant', 'course'])
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        return view('operator.dashboard', compact('user', 'stats', 'recentEnrollments'));
     }
 }

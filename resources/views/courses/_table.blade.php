@@ -64,10 +64,12 @@
                                     <a href="{{ route('courses.show', $course) }}" class="btn btn-sm btn-outline-kursusku py-1 px-2" title="Lihat Detail">
                                         Detail
                                     </a>
-                                    @if (auth()->check() && auth()->user()->isAdmin())
+                                    @if (auth()->check() && auth()->user()->isStaff())
                                         <a href="{{ route('courses.edit', $course) }}" class="btn btn-sm btn-kursusku-primary py-1 px-2" title="Edit Kursus">
                                             Edit
                                         </a>
+                                    @endif
+                                    @if (auth()->check() && auth()->user()->isAdmin())
                                         <form method="POST" action="{{ route('courses.destroy', $course) }}" onsubmit="return confirm('Hapus kursus ini?')" class="d-inline">
                                             @csrf
                                             @method('DELETE')
@@ -102,11 +104,13 @@
                                             Reset Pencarian &amp; Filter
                                         </a>
                                     @else
-                                        <p class="text-muted fs-5 mb-2">Belum ada data kursus yang tersimpan di database.</p>
-                                        <p class="text-muted small mb-3">Mulai tambahkan program kursus baru melalui formulir.</p>
-                                        <a href="{{ route('courses.create') }}" class="btn btn-sm btn-kursusku-primary">
-                                            + Tambah Kursus Sekarang
-                                        </a>
+                                        <p class="text-muted fs-5 mb-2">Belum ada data kursus yang tersedia.</p>
+                                        @if (auth()->check() && auth()->user()->isStaff())
+                                            <p class="text-muted small mb-3">Mulai tambahkan program kursus baru melalui formulir.</p>
+                                            <a href="{{ route('courses.create') }}" class="btn btn-sm btn-kursusku-primary">
+                                                + Tambah Kursus Sekarang
+                                            </a>
+                                        @endif
                                     @endif
                                 </div>
                             </td>

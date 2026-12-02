@@ -75,7 +75,7 @@
                         </div>
                     @else
                         <p class="text-muted mb-3">Belum ada pendaftaran kursus yang tercatat atas email <strong>{{ $user->email }}</strong>.</p>
-                        <a href="{{ route('enrollments.create') }}" class="btn btn-sm btn-kursusku-primary">Daftar Kursus Sekarang</a>
+                        <a href="{{ route('pendaftaran.create') }}" class="btn btn-sm btn-kursusku-primary">Daftar Kursus Sekarang</a>
                     @endif
                 </div>
             </div>

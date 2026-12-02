@@ -19,20 +19,36 @@
                             <a class="nav-link {{ request()->routeIs('courses.*') ? 'active' : '' }}" href="{{ route('courses.index') }}">Kelola Kursus</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">Kelola User</a>
+                            <a class="nav-link {{ request()->routeIs('participants.*') ? 'active' : '' }}" href="{{ route('participants.index') }}">Participant</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('enrollments.index') ? 'active' : '' }}" href="{{ route('enrollments.index') }}">Data Enrollment</a>
+                            <a class="nav-link {{ request()->routeIs('enrollments.*') ? 'active' : '' }}" href="{{ route('enrollments.index') }}">Enrollment</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('admin.dashboard') || request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
+                            <a class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">Kelola Akun</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('admin.dashboard') || request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">Dashboard</a>
+                        </li>
+                    @elseif (auth()->user()->isOperator())
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('courses.*') ? 'active' : '' }}" href="{{ route('courses.index') }}">Kelola Kursus</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('participants.*') ? 'active' : '' }}" href="{{ route('participants.index') }}">Participant</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('enrollments.*') ? 'active' : '' }}" href="{{ route('enrollments.index') }}">Enrollment</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('operator.dashboard') || request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('operator.dashboard') }}">Dashboard</a>
                         </li>
                     @else
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('courses.*') ? 'active' : '' }}" href="{{ route('courses.index') }}">Daftar Kursus</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('enrollments.create') ? 'active' : '' }}" href="{{ route('enrollments.create') }}">Pendaftaran</a>
+                            <a class="nav-link {{ request()->routeIs('pendaftaran.*') ? 'active' : '' }}" href="{{ route('pendaftaran.create') }}">Pendaftaran</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">Dashboard</a>
@@ -41,6 +57,22 @@
 
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.edit') }}">Profil</a>
+                    </li>
+                    @php
+                        $authUser = auth()->user();
+                        $roleBadge = match ($authUser->role) {
+                            'admin' => ['label' => 'ADMIN', 'style' => 'background-color: #2B1D16; color: #FAF8F5; border: 1px solid rgba(233, 223, 211, 0.5);'],
+                            'operator' => ['label' => 'OPERATOR', 'style' => 'background-color: var(--color-medium-brown); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.25);'],
+                            default => ['label' => 'USER', 'style' => 'background-color: var(--color-warm-beige); color: var(--color-dark-chocolate);'],
+                        };
+                    @endphp
+                    <li class="nav-item d-flex align-items-center gap-2 ms-lg-2 mt-2 mt-lg-0">
+                        <span class="small text-white-50 fw-medium text-truncate" style="max-width: 150px;" title="{{ $authUser->name }}">
+                            {{ $authUser->name }}
+                        </span>
+                        <span class="badge rounded-pill px-2 py-1" style="font-size: 0.7rem; letter-spacing: 0.05em; {{ $roleBadge['style'] }}" data-testid="navbar-role-badge">
+                            {{ $roleBadge['label'] }}
+                        </span>
                     </li>
                     <li class="nav-item mt-2 mt-lg-0">
                         <form method="POST" action="{{ route('logout') }}" class="d-inline">
@@ -55,16 +87,18 @@
                         <a class="nav-link {{ request()->routeIs('courses.*') ? 'active' : '' }}" href="{{ route('courses.index') }}">Daftar Kursus</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('enrollments.index') ? 'active' : '' }}" href="{{ route('enrollments.index') }}">Data Enrollment</a>
-                    </li>
-                    <li class="nav-item">
                         <a class="nav-link" href="{{ route('home') }}#keunggulan">Keunggulan</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="{{ route('home') }}#katalog">Katalog Kursus</a>
                     </li>
                     <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
-                        <a class="btn btn-sm btn-kursusku-primary {{ request()->routeIs('enrollments.create') ? 'active' : '' }}" href="{{ route('enrollments.create') }}">Pendaftaran</a>
+                        <a class="btn btn-sm btn-kursusku-primary {{ request()->routeIs('pendaftaran.*') ? 'active' : '' }}" href="{{ route('pendaftaran.create') }}">Pendaftaran</a>
+                    </li>
+                    <li class="nav-item d-flex align-items-center mt-2 mt-lg-0">
+                        <span class="badge rounded-pill px-2 py-1" style="font-size: 0.7rem; letter-spacing: 0.05em; background-color: rgba(255, 255, 255, 0.14); color: var(--color-warm-beige); border: 1px solid rgba(233, 223, 211, 0.4);" data-testid="navbar-role-badge">
+                            GUEST
+                        </span>
                     </li>
                     <li class="nav-item mt-2 mt-lg-0">
                         <a class="btn btn-sm btn-outline-light {{ request()->routeIs('login') ? 'active' : '' }}" href="{{ route('login') }}">Login</a>

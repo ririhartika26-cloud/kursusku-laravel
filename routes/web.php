@@ -1,14 +1,17 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicRegistrationController;
 use App\Models\Course;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -20,53 +23,68 @@ use App\Models\Course;
 Route::get('/', [HomeController::class, 'index'])
     ->name('home');
 
-// Rute Administratif Course (Khusus Admin) — Ditempatkan sebelum courses/{course}
+// Pendaftaran Publik (Guest / Tanpa Login)
+Route::get('/pendaftaran', [PublicRegistrationController::class, 'create'])
+    ->name('pendaftaran.create');
+Route::post('/pendaftaran', [PublicRegistrationController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('pendaftaran.store');
+
+// Rute Khusus Admin
 Route::middleware(['auth', 'admin'])->group(function () {
+    Route::get('/admin/dashboard', [DashboardController::class, 'admin'])->name('admin.dashboard');
+
+    Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
+    Route::get('/admin/users/create', [AdminUserController::class, 'create'])->name('admin.users.create');
+    Route::post('/admin/users', [AdminUserController::class, 'store'])->name('admin.users.store');
+    Route::get('/admin/users/{user}/edit', [AdminUserController::class, 'edit'])->name('admin.users.edit');
+    Route::put('/admin/users/{user}', [AdminUserController::class, 'update'])->name('admin.users.update');
+    Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
+
+    Route::delete('/courses/{course}', [CourseController::class, 'destroy'])->name('courses.destroy');
+    Route::delete('/participants/{participant}', [ParticipantController::class, 'destroy'])->name('participants.destroy');
+});
+
+// Rute Operasional Staff (Admin & Operator) — Ditempatkan sebelum courses/{course}
+Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/courses/create', [CourseController::class, 'create'])->name('courses.create');
     Route::post('/courses', [CourseController::class, 'store'])->name('courses.store');
     Route::get('/courses/{course}/edit', [CourseController::class, 'edit'])->name('courses.edit');
     Route::put('/courses/{course}', [CourseController::class, 'update'])->name('courses.update');
     Route::patch('/courses/{course}', [CourseController::class, 'update']);
-    Route::delete('/courses/{course}', [CourseController::class, 'destroy'])->name('courses.destroy');
 
-    Route::get('/admin/dashboard', [DashboardController::class, 'admin'])->name('admin.dashboard');
-    Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
+    Route::resource('participants', ParticipantController::class)->except(['destroy']);
+    Route::resource('enrollments', EnrollmentController::class)->only(['index', 'create', 'store', 'show']);
 });
 
-// Rute Publik Course (Guest, User, Admin)
+// Rute Dashboard Operator
+Route::middleware(['auth', 'staff'])->get('/operator/dashboard', [DashboardController::class, 'operator'])
+    ->name('operator.dashboard');
+
+// Rute Publik Course (Guest melihat open; Staff melihat semua)
 Route::get('/courses', [CourseController::class, 'index'])->name('courses.index');
 Route::get('/courses/{course}', [CourseController::class, 'show'])->name('courses.show');
 
-// Resource Routes Enrollment
-Route::resource('enrollments', EnrollmentController::class)
-    ->only(['index', 'create', 'store']);
+// Endpoint JSON Ketersediaan Kursus (Ajax GET)
+$availabilityHandler = function (Request $request, Course $course) {
+    if (! $request->user()?->isStaff() && $course->status !== 'open') {
+        abort(404);
+    }
 
-// Kompatibilitas URL Pendaftaran sebelumnya
-Route::get('/pendaftaran', function () {
-    return redirect()->route('enrollments.create');
-});
+    $registered = $course->enrollments()->count();
 
-// Endpoint JSON Ketersediaan Kursus (Ajax GET - Model Course & MySQL)
-Route::get('/availability/{course}', function (Course $course) {
     return response()->json([
         'id' => $course->id,
         'code' => $course->code,
         'name' => $course->name,
         'quota' => $course->quota,
+        'remaining_quota' => max(0, (int) $course->quota - $registered),
         'status' => $course->status,
     ]);
-})->name('courses.availability');
+};
 
-// Fallback alias untuk ketersediaan kursus
-Route::get('/courses/{course}/availability', function (Course $course) {
-    return response()->json([
-        'id' => $course->id,
-        'code' => $course->code,
-        'name' => $course->name,
-        'quota' => $course->quota,
-        'status' => $course->status,
-    ]);
-});
+Route::get('/availability/{course}', $availabilityHandler)->name('courses.availability');
+Route::get('/courses/{course}/availability', $availabilityHandler);
 
 // Rute Autentikasi (Guest)
 Route::middleware('guest')->group(function () {
@@ -80,7 +98,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
 });
 
-// Rute Terproteksi Autentikasi (User & Admin)
+// Rute Terproteksi Autentikasi (Semua User Login)
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 

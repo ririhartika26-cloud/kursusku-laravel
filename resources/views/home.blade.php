@@ -13,7 +13,7 @@
                     Belajar, daftar, dan kelola kursus dalam satu tempat. Akses kurikulum terstruktur dan materi praktis yang disusun langsung untuk kebutuhan industri modern.
                 </p>
                 <div class="hero-actions">
-                    <a href="{{ route('enrollments.create') }}" class="btn btn-primary">Daftar Sekarang</a>
+                    <a href="{{ route('pendaftaran.create') }}" class="btn btn-primary">Daftar Sekarang</a>
                     <a href="#katalog" class="btn btn-outline">Jelajahi Kursus</a>
                     <a href="#alur" class="btn btn-outline">Panduan Belajar</a>
                 </div>
@@ -105,7 +105,7 @@
                         </div>
                         <div class="course-card-footer">
                             <span class="course-meta">Program Intensif</span>
-                            <a href="{{ route('enrollments.create') }}" class="btn btn-outline btn-sm">Daftar Kursus</a>
+                            <a href="{{ route('pendaftaran.create') }}" class="btn btn-outline btn-sm">Daftar Kursus</a>
                         </div>
                     </article>
                 @endforeach

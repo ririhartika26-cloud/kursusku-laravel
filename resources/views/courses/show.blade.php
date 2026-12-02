@@ -68,7 +68,7 @@
                         <a href="{{ route('courses.index') }}" class="btn btn-outline-kursusku">
                             &larr; Kembali ke Daftar
                         </a>
-                        @if (auth()->check() && auth()->user()->isAdmin())
+                        @if (auth()->check() && auth()->user()->isStaff())
                             <div class="d-flex gap-2">
                                 <a href="{{ route('courses.edit', $course) }}" class="btn btn-kursusku-primary">
                                     Edit Kursus

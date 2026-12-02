@@ -8,14 +8,14 @@
         <div>
             <h1 class="h3 mb-1" style="color: var(--color-dark-chocolate); font-weight: 700;">Daftar Kursus</h1>
             <p class="text-muted mb-0">
-                @if (auth()->check() && auth()->user()->isAdmin())
+                @if (auth()->check() && auth()->user()->isStaff())
                     Kelola, cari, dan pantau seluruh program kursus yang tersimpan di sistem.
                 @else
                     Jelajahi, cari, dan lihat detail program kursus yang tersedia di KursusKu.
                 @endif
             </p>
         </div>
-        @if (auth()->check() && auth()->user()->isAdmin())
+        @if (auth()->check() && auth()->user()->isStaff())
             <div>
                 <a href="{{ route('courses.create') }}" class="btn btn-kursusku-primary d-inline-flex align-items-center gap-2">
                     <span>+ Tambah Kursus</span>
@@ -43,10 +43,12 @@
                 <div class="col-12 col-md-3">
                     <label for="status" class="form-label small fw-semibold mb-1" style="color: var(--color-dark-chocolate);">Filter Status</label>
                     <select id="status" name="status" class="form-select">
-                        <option value="">Semua Status</option>
+                        <option value="">{{ auth()->check() && auth()->user()->isStaff() ? 'Semua Status' : 'Open' }}</option>
                         <option value="open" @selected(($status ?? '') === 'open')>Open</option>
-                        <option value="closed" @selected(($status ?? '') === 'closed')>Closed</option>
-                        <option value="draft" @selected(($status ?? '') === 'draft')>Draft</option>
+                        @if (auth()->check() && auth()->user()->isStaff())
+                            <option value="closed" @selected(($status ?? '') === 'closed')>Closed</option>
+                            <option value="draft" @selected(($status ?? '') === 'draft')>Draft</option>
+                        @endif
                     </select>
                 </div>
                 <div class="col-12 col-md-4 d-flex gap-2">

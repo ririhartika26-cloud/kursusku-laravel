@@ -10,27 +10,27 @@ use Illuminate\Support\Facades\Gate;
 
 class CourseController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
+        $isStaff = (bool) $request->user()?->isStaff();
         $q = trim((string) $request->query('q', ''));
         $rawStatus = $request->query('status');
-        $allowedStatuses = ['open', 'closed', 'draft'];
+        $allowedStatuses = $isStaff ? ['open', 'closed', 'draft'] : ['open'];
         $status = in_array($rawStatus, $allowedStatuses, true) ? $rawStatus : null;
 
-        $query = Course::query();
+        $query = Course::query()->withCount('enrollments');
+
+        if (! $isStaff) {
+            $query->where('status', 'open');
+        } elseif ($status !== null) {
+            $query->where('status', $status);
+        }
 
         if ($q !== '') {
             $query->where(function ($subQuery) use ($q) {
                 $subQuery->where('code', 'like', "%{$q}%")
                     ->orWhere('name', 'like', "%{$q}%");
             });
-        }
-
-        if ($status !== null) {
-            $query->where('status', $status);
         }
 
         $courses = $query->latest()->paginate(10)->withQueryString();
@@ -42,9 +42,6 @@ class CourseController extends Controller
         return view('courses.index', compact('courses', 'q', 'status'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         Gate::authorize('create', Course::class);
@@ -52,9 +49,6 @@ class CourseController extends Controller
         return view('courses.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(StoreCourseRequest $request)
     {
         Gate::authorize('create', Course::class);
@@ -65,17 +59,15 @@ class CourseController extends Controller
             ->with('success', 'Kursus berhasil ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(Course $course)
     {
+        Gate::authorize('view', $course);
+
+        $course->loadCount('enrollments');
+
         return view('courses.show', compact('course'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Course $course)
     {
         Gate::authorize('update', $course);
@@ -83,9 +75,6 @@ class CourseController extends Controller
         return view('courses.edit', compact('course'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(UpdateCourseRequest $request, Course $course)
     {
         Gate::authorize('update', $course);
@@ -96,12 +85,14 @@ class CourseController extends Controller
             ->with('success', 'Kursus berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Course $course)
     {
         Gate::authorize('delete', $course);
+
+        if ($course->enrollments()->exists()) {
+            return to_route('courses.index')
+                ->with('error', 'Kursus tidak dapat dihapus karena masih memiliki data enrollment peserta.');
+        }
 
         $course->delete();
 
