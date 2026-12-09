@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreParticipantRequest;
 use App\Http\Requests\UpdateParticipantRequest;
+use App\Models\ActivityLog;
 use App\Models\Participant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,14 +54,16 @@ class ParticipantController extends Controller
                 $photoPath = $request->file('photo')->store('participants', 'public');
             }
 
-            DB::transaction(function () use ($validated, $photoPath) {
-                Participant::create([
+            $participant = DB::transaction(function () use ($validated, $photoPath) {
+                return Participant::create([
                     'name' => trim($validated['name']),
                     'email' => $validated['email'],
                     'phone' => $validated['phone'] ?? null,
                     'photo' => $photoPath,
                 ]);
             });
+
+            ActivityLog::record('CREATE', 'Participant', $participant->id, "Menambahkan participant {$participant->name}");
         } catch (\Throwable $e) {
             if ($photoPath) {
                 Storage::disk('public')->delete($photoPath);
@@ -111,6 +114,8 @@ class ParticipantController extends Controller
                 ]);
             });
 
+            ActivityLog::record('UPDATE', 'Participant', $participant->id, "Memperbarui participant {$participant->name}");
+
             if ($newPhotoPath && $oldPhoto && $oldPhoto !== $newPhotoPath) {
                 Storage::disk('public')->delete($oldPhoto);
             }
@@ -135,8 +140,12 @@ class ParticipantController extends Controller
                 ->with('error', 'Participant tidak dapat dihapus karena masih memiliki riwayat enrollment.');
         }
 
+        $participantId = $participant->id;
+        $participantName = $participant->name;
         $photo = $participant->photo;
         $participant->delete();
+
+        ActivityLog::record('DELETE', 'Participant', $participantId, "Menghapus participant {$participantName}");
 
         if ($photo) {
             Storage::disk('public')->delete($photo);

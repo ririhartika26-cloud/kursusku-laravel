@@ -6,7 +6,9 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Participant;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -58,7 +60,61 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        return view('admin.dashboard', compact('user', 'stats', 'recentEnrollments'));
+        $totalQuota = (int) Course::sum('quota');
+        $mostPopularCourse = Course::withCount('enrollments')
+            ->orderByDesc('enrollments_count')
+            ->first();
+
+        $analytics = [
+            'enrollmentsThisMonth' => Enrollment::whereYear('created_at', now()->year)
+                ->whereMonth('created_at', now()->month)
+                ->count(),
+            'mostPopularCourse' => $mostPopularCourse && $mostPopularCourse->enrollments_count > 0
+                ? $mostPopularCourse->name
+                : '-',
+            'avgEnrollmentPerCourse' => $stats['totalCourses'] > 0
+                ? round($stats['totalEnrollments'] / $stats['totalCourses'], 1)
+                : 0,
+            'quotaUtilization' => $totalQuota > 0
+                ? round(($stats['totalEnrollments'] / $totalQuota) * 100, 1)
+                : 0,
+        ];
+
+        $courseStats = Course::withCount('enrollments')
+            ->orderByDesc('enrollments_count')
+            ->limit(10)
+            ->get();
+
+        $courseChartLabels = $courseStats->pluck('name')->values();
+        $courseChartValues = $courseStats->pluck('enrollments_count')->values();
+
+        $trendLabels = collect();
+        $trendValues = collect();
+        $rawTrend = Enrollment::select(
+            DB::raw("DATE_FORMAT(created_at, '%Y-%m') as ym"),
+            DB::raw('COUNT(*) as total')
+        )
+            ->where('created_at', '>=', now()->subMonths(5)->startOfMonth())
+            ->groupBy('ym')
+            ->pluck('total', 'ym');
+
+        for ($i = 5; $i >= 0; $i--) {
+            $month = Carbon::now()->subMonths($i);
+            $ym = $month->format('Y-m');
+            $trendLabels->push($month->translatedFormat('M Y'));
+            $trendValues->push((int) ($rawTrend[$ym] ?? 0));
+        }
+
+        return view('admin.dashboard', compact(
+            'user',
+            'stats',
+            'recentEnrollments',
+            'analytics',
+            'courseChartLabels',
+            'courseChartValues',
+            'trendLabels',
+            'trendValues'
+        ));
     }
 
     public function operator(Request $request): View

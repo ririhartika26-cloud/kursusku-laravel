@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Participant;
@@ -87,11 +88,19 @@ class EnrollmentController extends Controller
                 ]);
             }
 
-            Enrollment::create([
+            $enrollment = Enrollment::create([
                 'participant_id' => $validated['participant_id'],
                 'course_id' => $course->id,
                 'status' => 'registered',
             ]);
+
+            $participant = Participant::find($validated['participant_id']);
+            ActivityLog::record(
+                'CREATE',
+                'Enrollment',
+                $enrollment->id,
+                "Mendaftarkan {$participant->name} ke Course {$course->name}"
+            );
         });
 
         return redirect()

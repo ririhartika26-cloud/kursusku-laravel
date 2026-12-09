@@ -25,6 +25,12 @@
                             <a class="nav-link {{ request()->routeIs('enrollments.*') ? 'active' : '' }}" href="{{ route('enrollments.index') }}">Enrollment</a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.enrollments') }}">Laporan</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('admin.activity-logs.*') ? 'active' : '' }}" href="{{ route('admin.activity-logs.index') }}">Audit Log</a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">Kelola Akun</a>
                         </li>
                         <li class="nav-item">
@@ -39,6 +45,9 @@
                         </li>
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('enrollments.*') ? 'active' : '' }}" href="{{ route('enrollments.index') }}">Enrollment</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.enrollments') }}">Laporan</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('operator.dashboard') || request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('operator.dashboard') }}">Dashboard</a>

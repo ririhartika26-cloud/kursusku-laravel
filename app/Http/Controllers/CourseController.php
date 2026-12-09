@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
+use App\Models\ActivityLog;
 use App\Models\Course;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -53,7 +54,9 @@ class CourseController extends Controller
     {
         Gate::authorize('create', Course::class);
 
-        Course::create($request->validated());
+        $course = Course::create($request->validated());
+
+        ActivityLog::record('CREATE', 'Course', $course->id, "Menambahkan Course {$course->code} - {$course->name}");
 
         return to_route('courses.index')
             ->with('success', 'Kursus berhasil ditambahkan.');
@@ -81,6 +84,8 @@ class CourseController extends Controller
 
         $course->update($request->validated());
 
+        ActivityLog::record('UPDATE', 'Course', $course->id, "Memperbarui Course {$course->code} - {$course->name}");
+
         return to_route('courses.show', $course)
             ->with('success', 'Kursus berhasil diperbarui.');
     }
@@ -94,7 +99,11 @@ class CourseController extends Controller
                 ->with('error', 'Kursus tidak dapat dihapus karena masih memiliki data enrollment peserta.');
         }
 
+        $courseId = $course->id;
+        $courseLabel = "{$course->code} - {$course->name}";
         $course->delete();
+
+        ActivityLog::record('DELETE', 'Course', $courseId, "Menghapus Course {$courseLabel}");
 
         return to_route('courses.index')
             ->with('success', 'Kursus berhasil dihapus.');

@@ -9,7 +9,9 @@
             <h1 class="h3 mb-1" style="color: var(--color-dark-chocolate); font-weight: 700;">Daftar Participant</h1>
             <p class="text-muted mb-0">Kelola data peserta, informasi kontak, foto, dan riwayat enrollment.</p>
         </div>
-        <div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('reports.participants.csv', ['search' => request('q')]) }}" class="btn btn-outline-success">Export CSV</a>
+            <a href="{{ route('reports.participants.pdf', ['search' => request('q')]) }}" class="btn btn-outline-danger">Export PDF</a>
             <a href="{{ route('participants.create') }}" class="btn btn-kursusku-primary">+ Tambah Participant</a>
         </div>
     </div>
