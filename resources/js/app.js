@@ -101,6 +101,24 @@ $(function () {
         return queryString ? `${baseUrl}?${queryString}` : baseUrl;
     }
 
+    // Export actions must use the live form values because AJAX filtering does
+    // not re-render the Blade links or update the page's original query string.
+    $(document).on('click', '.js-course-export', function (event) {
+        event.preventDefault();
+
+        const params = new URLSearchParams();
+        const q = String($('#q').val() ?? '').trim();
+        const status = $('#status').val() || '';
+
+        if (status !== '') params.set('status', status);
+        if (q !== '') params.set('search', q);
+
+        const queryString = params.toString();
+        window.location.href = queryString
+            ? `${$(this).data('export-base')}?${queryString}`
+            : $(this).data('export-base');
+    });
+
     $('#q').on('input', function () {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(function () {

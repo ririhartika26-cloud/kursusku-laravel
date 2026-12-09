@@ -114,8 +114,8 @@ class ReportController extends Controller
     {
         $rows = $this->filterCourses($request)->get();
         $filters = array_filter([
-            'Status' => $request->filled('status') ? $request->string('status')->toString() : null,
-            'Pencarian' => $request->filled('search') ? $request->string('search')->toString() : null,
+            'Status' => in_array($request->query('status'), ['open', 'closed', 'draft'], true) ? $request->query('status') : null,
+            'Pencarian' => trim((string) $request->query('search', $request->query('q', ''))) ?: null,
         ]);
 
         $pdf = Pdf::loadView('reports.pdf.courses', [
@@ -203,12 +203,18 @@ class ReportController extends Controller
     {
         $query = Course::withCount('enrollments')->orderBy('code');
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status'));
+        $status = $request->query('status');
+        if ($status !== null && $status !== '' && ! in_array($status, ['open', 'closed', 'draft'], true)) {
+            abort(422, 'Filter status course tidak valid.');
         }
 
-        if ($request->filled('search')) {
-            $search = $request->string('search')->toString();
+        if (in_array($status, ['open', 'closed', 'draft'], true)) {
+            $query->where('status', $status);
+        }
+
+        // Course listing uses `q`; reports use `search`.
+        $search = trim((string) $request->query('search', $request->query('q', '')));
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('code', 'like', "%{$search}%")
                     ->orWhere('name', 'like', "%{$search}%");
@@ -217,7 +223,6 @@ class ReportController extends Controller
 
         return $query;
     }
-
     private function filterParticipants(Request $request)
     {
         $query = Participant::withCount('enrollments')->latest();
